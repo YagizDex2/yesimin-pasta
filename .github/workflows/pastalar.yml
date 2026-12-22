@@ -1,0 +1,27 @@
+name: Yeni pastalar
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: pastalar
+jobs:
+  ekle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q pillow && python .github/pastalar.py
+        env:
+          KLASOR: ${{ secrets.DRIVE_KLASOR }}
+      - name: Değiştiyse yayınla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -A y
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'Yeni pasta fotoğrafları'
+          git pull -q --rebase && git push -q
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
