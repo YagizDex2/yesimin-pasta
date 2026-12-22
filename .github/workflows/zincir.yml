@@ -1,0 +1,30 @@
+# 10 dakikada bir klasöre bakar. Bekleme "bekle" ortamının süresinden gelir, o sırada sunucu çalışmaz.
+# Durdurmak için: Actions > Klasöre bak > Disable workflow
+name: Klasöre bak
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  actions: write
+concurrency: zincir
+jobs:
+  ekle:
+    runs-on: ubuntu-latest
+    environment: bekle
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash .github/yayinla.sh
+        env:
+          KLASOR: ${{ secrets.DRIVE_KLASOR }}
+          GH_TOKEN: ${{ github.token }}
+  sonraki:
+    needs: ekle
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: for i in 1 2 3 4 5; do gh workflow run zincir.yml -R "$GITHUB_REPOSITORY" && exit 0; sleep 20; done; exit 1
+        env:
+          GH_TOKEN: ${{ github.token }}

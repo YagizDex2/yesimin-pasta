@@ -1,27 +1,27 @@
+# Yedek: GitHub'ın saati çalışırsa klasöre bakar, zincir koptuysa yeniden başlatır.
 name: Yeni pastalar
 on:
   schedule:
-    - cron: '3-59/10 * * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
   pages: write
+  actions: write
 concurrency: pastalar
 jobs:
   ekle:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q pillow && python .github/pastalar.py
+      - run: bash .github/yayinla.sh
         env:
           KLASOR: ${{ secrets.DRIVE_KLASOR }}
-      - name: Değiştiyse yayınla
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Zincir koptuysa başlat
+        if: ${{ !cancelled() }}
         run: |
-          git add -A y
-          git diff --cached --quiet && exit 0
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'Yeni pasta fotoğrafları'
-          git pull -q --rebase && git push -q
-          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          n=0; for d in waiting queued in_progress pending requested; do n=$((n + $(gh run list -w zincir.yml -s $d --json databaseId -q length))); done
+          echo "acik zincir: $n"; [ "$n" -gt 0 ] || gh workflow run zincir.yml
